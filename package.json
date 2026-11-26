@@ -1,0 +1,30 @@
+{
+  "name": "archon-forge-forgejo",
+  "version": "0.14.0",
+  "private": false,
+  "type": "module",
+  "main": "./src/plugin.ts",
+  "types": "./src/operations.ts",
+  "exports": {
+    ".": "./src/operations.ts",
+    "./plugin": "./src/plugin.ts"
+  },
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "build:checksums": "bun run scripts/build.ts --checksums",
+    "type-check": "bun run scripts/with-contract.ts type-check",
+    "test": "bun run scripts/with-contract.ts test"
+  },
+  "dependencies": {
+    "@archon/forge": "workspace:*",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "description": "Forgejo and Gitea forge plugin for Archon",
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.2.0"
+  }
+}

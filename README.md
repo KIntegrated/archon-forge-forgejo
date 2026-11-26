@@ -1,0 +1,97 @@
+# Forgejo / Gitea forge plugin for Archon
+
+Gives Archon workflows what they need to run governed work on a Forgejo or Gitea item: the
+pull request's checks and files, the reviews on it, a marked comment written in place, labels,
+and a qualified merge. It speaks the `@archon/forge` plugin protocol (version 1) and talks to
+the `/api/v1` REST API of the instance.
+
+Codeberg and gitea.com are claimed by default; any other instance is mapped under `forge.hosts`.
+
+## Install
+
+```sh
+archon plugin add KIntegrated/archon-forge-forgejo
+```
+
+Pin a release with `@v0.1.0`. The executable is installed under `ARCHON_HOME/plugins/` and
+verified against the release's `checksums.txt`.
+
+## Pairing with the bundled Gitea adapter
+
+Archon reaches a Gitea-compatible instance through two independent layers. They do not replace
+each other, and an install that wants both has both:
+
+| | Bundled Gitea adapter (`GITEA_*` env) | This plugin |
+|---|---|---|
+| Layer | platform adapter — transport | forge plugin — work-item operations |
+| Does | an issue or PR comment becomes a conversation and a run; the reply is posted back | checks, `pr.files`, reviews, labels, the marked work-item comment, qualified merge |
+| Configured by | `GITEA_URL`, `GITEA_TOKEN`, `GITEA_WEBHOOK_SECRET`, `GITEA_ALLOWED_USERS` | `forge.hosts` + a token or `tea` login |
+
+Use the adapter for chat — talking to an agent from an issue. Use this plugin when a workflow
+needs to decide something *about* the item: gate on checks, read the diff, answer a review, or
+merge.
+
+**One secret, two paths.** Both layers read `GITEA_TOKEN`. Point the plugin at it so the two
+cannot drift into different identities:
+
+```yaml
+forge:
+  hosts:
+    forge.example.org:
+      plugin: forgejo
+      token_env: GITEA_TOKEN
+```
+
+Without `token_env` the plugin resolves `FORGEJO_TOKEN`, `CODEBERG_TOKEN`, or `GITEA_TOKEN`
+from `ARCHON_HOME/.env`, then falls back to your `tea` login for that host.
+
+## Plain http and non-standard ports
+
+A self-hosted instance on a LAN is often plain `http` and often has a port, and neither is
+visible to a plugin that receives a host name. The plugin reads the hosts it must reach over
+http from `ARCHON_FORGE_PLAIN_HTTP_HOSTS` (comma-separated, port included), which Archon sets
+from `forge.hosts.<host>.scheme: http`:
+
+```yaml
+forge:
+  hosts:
+    nas.example:3864:
+      plugin: forgejo
+      scheme: http
+      token_env: FORGEJO_TOKEN
+```
+
+Archon releases before that field exists do not set the variable, so an http-only host cannot
+be reached through them. Ports are part of the host name everywhere — `nas.example:3864`, not
+`nas.example`.
+
+## Compatibility
+
+`@archon/forge` is not published to npm; it is a workspace package inside Archon. This
+repository therefore builds and tests against one pinned Archon commit, recorded in
+[`archon-contract.json`](archon-contract.json), with no vendored copy of the contract:
+
+```sh
+bun run type-check   # type-checks src against the pinned contract
+bun run test         # runs the suite inside the pinned checkout
+bun run build        # one executable per platform, into dist/
+bun run build:checksums  # the same, plus dist/checksums.txt
+```
+
+The pin is currently Archon `e51787d68`, the newest commit this source type-checks against. The
+contract has since gained the opened-issue reads (`workitem.opened`, `workitem.label.added`);
+this plugin does not implement them yet, and a host that asks for one gets a refusal rather
+than a wrong answer. Catching up is the next piece of work here, and it is why the pin is a
+commit rather than a version range.
+
+## What it does not do
+
+- No webhook intake, comment replies, or conversation handling: that is the adapter's job
+  (see above).
+- No API origin discovery from a web URL beyond what the contract's `resolve` requires.
+- Nothing is logged to stdout: it is the protocol channel.
+
+## Licence
+
+MIT. The plugin protocol and its schemas belong to [Archon](https://github.com/coleam00/Archon),
+also MIT.
