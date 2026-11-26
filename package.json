@@ -12,8 +12,10 @@
   "scripts": {
     "build": "bun run scripts/build.ts",
     "build:checksums": "bun run scripts/build.ts --checksums",
-    "type-check": "bun run scripts/with-contract.ts type-check",
-    "test": "bun run scripts/with-contract.ts test"
+    "type-check": "tsc --noEmit",
+    "test": "bun test ./src",
+    "vendor": "bun run scripts/vendor-contract.ts",
+    "vendor:check": "bun run scripts/vendor-contract.ts --check"
   },
   "dependencies": {
     "@archon/forge": "workspace:*",
@@ -26,5 +28,12 @@
   "license": "MIT",
   "engines": {
     "bun": ">=1.2.0"
+  },
+  "workspaces": [
+    "vendor/*"
+  ],
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.0"
   }
 }

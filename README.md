@@ -67,22 +67,29 @@ be reached through them. Ports are part of the host name everywhere — `nas.exa
 
 ## Compatibility
 
-`@archon/forge` is not published to npm; it is a workspace package inside Archon. This
-repository therefore builds and tests against one pinned Archon commit, recorded in
-[`archon-contract.json`](archon-contract.json), with no vendored copy of the contract:
+`@archon/forge` and the `@archon/paths` surface it needs are workspace packages inside Archon
+and are not published to npm. They are copied into [`vendor/`](vendor/) from one pinned commit,
+recorded in [`archon-contract.json`](archon-contract.json), and the copy is **generated**:
 
 ```sh
-bun run type-check   # type-checks src against the pinned contract
-bun run test         # runs the suite inside the pinned checkout
-bun run build        # one executable per platform, into dist/
+bun run vendor        # re-derive vendor/ from the pin
+bun run vendor:check  # fail when the committed copy no longer matches it
+bun install
+bun run type-check    # type-check src against the vendored contract
+bun run test          # the suite, no Archon checkout needed
+bun run build         # one executable per platform, into dist/
 bun run build:checksums  # the same, plus dist/checksums.txt
 ```
 
-The pin is currently Archon `e51787d68`, the newest commit this source type-checks against. The
-contract has since gained the opened-issue reads (`workitem.opened`, `workitem.label.added`);
-this plugin does not implement them yet, and a host that asks for one gets a refusal rather
-than a wrong answer. Catching up is the next piece of work here, and it is why the pin is a
-commit rather than a version range.
+[`vendor/VENDORED.md`](vendor/VENDORED.md) names the tag, commit and protocol, what the copy
+leaves out, and how to move the pin. Editing `vendor/` by hand fails `vendor:check`, which is
+the point: the alternative — hand-maintained protocol schemas — cannot be checked against the
+contract at all, and a hand-edited copy would drift from it invisibly.
+
+The pin is Archon `e51787d68`. The contract has since gained the opened-issue reads
+(`workitem.opened`, `workitem.label.added`); this plugin does not implement them yet, so a host
+that asks for one gets a refusal rather than a wrong answer. Moving the pin is the same commit
+as implementing them.
 
 ## What it does not do
 

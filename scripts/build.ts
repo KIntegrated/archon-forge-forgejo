@@ -6,8 +6,8 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { prepareContract, readPin, root } from './contract';
 
+const root = join(import.meta.dir, '..');
 const targets = [
   ['bun-linux-x64', 'linux-x64'],
   ['bun-linux-arm64', 'linux-arm64'],
@@ -16,20 +16,17 @@ const targets = [
   ['bun-windows-x64', 'windows-x64'],
 ] as const;
 
-const pin = await readPin();
-const checkout = await prepareContract(pin);
 const dist = join(root, 'dist');
 await mkdir(dist, { recursive: true });
-
 const assets: string[] = [];
 for (const [target, name] of targets) {
   const file = `archon-forge-forgejo-${name}${name.startsWith('windows') ? '.exe' : ''}`;
-  console.log(`building ${file}`);
-  const built = await Bun.$`bun build --compile --target=${target} ${join(checkout, pin.package, 'src/plugin.ts')} --outfile ${join(dist, file)}`
-    .cwd(checkout)
+  const built = await Bun.$`bun build --compile --target=${target} ${join(root, 'src/plugin.ts')} --outfile ${join(dist, file)}`
+    .cwd(root)
     .nothrow();
   if (built.exitCode !== 0) throw new Error(`build failed for ${target}: ${built.stderr.toString()}`);
   assets.push(file);
+  console.log(`built ${file}`);
 }
 
 if (process.argv.includes('--checksums')) {
