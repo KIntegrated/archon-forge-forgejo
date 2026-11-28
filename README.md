@@ -13,7 +13,7 @@ Codeberg and gitea.com are claimed by default; any other instance is mapped unde
 archon plugin add KIntegrated/archon-forge-forgejo
 ```
 
-Pin a release with `@v0.1.0`. The executable is installed under `ARCHON_HOME/plugins/` and
+Pin a release with `@v0.3.0`. The executable is installed under `ARCHON_HOME/plugins/` and
 verified against the release's `checksums.txt`.
 
 ## Pairing with the bundled Gitea adapter
@@ -65,6 +65,31 @@ Archon releases before that field exists do not set the variable, so an http-onl
 be reached through them. Ports are part of the host name everywhere — `nas.example:3864`, not
 `nas.example`.
 
+## What a caller can see
+
+Forgejo differs from GitHub in ways a workflow can trip over:
+
+- **`workitem.close` records its reason with a label.** Forgejo stores no reason for a close: its
+  issue edit carries `state` and nothing else. `not_planned` is `closed/not_planned` and `duplicate`
+  is `closed/duplicate`, and an issue carrying neither reads as `completed`, as one closed by hand
+  does. Create both with `repo.label.ensure` before the first close of that reason; a close whose
+  label is missing is refused rather than recorded as something the labels do not say. The label is
+  written before the close, so a retry after an interrupted close only closes, and a close never
+  rewrites an earlier reason: already closed as another reason is a `conflict`, and so is an open
+  issue still carrying another reason's label.
+- **`pr.thread.reply` answers the review of the thread's newest comment.** Forgejo has no thread
+  object: a thread is the comments on one line of one file, and a reply joins one review. This
+  plugin groups a thread across reviews, because two reviews commenting on one line are one
+  conversation to a reader, so the reply joins the newest review to stay beside the comments it
+  answers.
+- **`pr.merge-state` reports `clean` or `unknown`, never `conflict`.** Forgejo reports a pull
+  request as not mergeable while it is still computing the merge, and for a draft or a closed one
+  too, so only `true` justifies `clean`. Only `POST /merge` can say a pull request conflicts — a 405
+  that `pr.merge` surfaces — and a read should not spend it. `unknown` is what a merge queue
+  re-reads; `conflict` is what sends a lane to rebase.
+- **`pr.thread.resolve` is not served.** Forgejo's API has no way to resolve a review conversation;
+  only its web pages do.
+
 ## Compatibility
 
 `@archon/forge` and the `@archon/paths` surface it needs are workspace packages inside Archon
@@ -93,8 +118,7 @@ as implementing them.
 
 ## What it does not do
 
-- No webhook intake, comment replies, or conversation handling: that is the adapter's job
-  (see above).
+- No webhook intake or chat replies: that is the adapter's job (see above).
 - No API origin discovery from a web URL beyond what the contract's `resolve` requires.
 - Nothing is logged to stdout: it is the protocol channel.
 
