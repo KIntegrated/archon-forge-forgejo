@@ -1,7 +1,10 @@
 {
   "repository": "https://github.com/coleam00/Archon.git",
-  "commit": "e51787d6841eebfa41f3cae184c0bc403e54437a",
-  "tag": "v0.14.0-3255-ge51787d68",
+  "commit": "fdc50f6b22095cf4234b51474e55661910cfc1e4",
+  "tag": "v0.17.1-3437-gfdc50f6b2",
   "protocol": 1,
-  "packages": ["packages/forge", "packages/paths"]
+  "packages": [
+    "packages/forge",
+    "packages/paths"
+  ]
 }

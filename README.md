@@ -13,7 +13,7 @@ Codeberg and gitea.com are claimed by default; any other instance is mapped unde
 archon plugin add KIntegrated/archon-forge-forgejo
 ```
 
-Pin a release with `@v0.3.0`. The executable is installed under `ARCHON_HOME/plugins/` and
+Pin a release with `@v0.4.0`. The executable is installed under `ARCHON_HOME/plugins/` and
 verified against the release's `checksums.txt`.
 
 ## Pairing with the bundled Gitea adapter
@@ -89,6 +89,17 @@ Forgejo differs from GitHub in ways a workflow can trip over:
   re-reads; `conflict` is what sends a lane to rebase.
 - **`pr.thread.resolve` is not served.** Forgejo's API has no way to resolve a review conversation;
   only its web pages do.
+- **An empty list arrives as `null`.** Forgejo serializes a nil slice as `null`, so an issue with
+  no assignee answers `"assignees": null`, not `[]`. Both readings are the empty list here.
+- **`workitem.opened` filters on when the issue was created, not when it was updated.** Forgejo
+  narrows on `since` by updated time — a superset of what was created in the window — so the
+  listing is filtered again on `created_at`, and pull requests are dropped: an observing source
+  starts work on issues only.
+- **`workitem.label.added` reads the timeline's own event.** The event id tells two adds of the
+  same label apart, so a remove and re-add is a new add even when the label is on the item both
+  times it is read. A timeline that records no add answers `null` rather than guessing.
+- **`actor.self` names the account a token acts as**, which is what an assignment is addressed to
+  when the workflow does not know whose credential it runs under.
 
 ## Compatibility
 
@@ -111,10 +122,11 @@ leaves out, and how to move the pin. Editing `vendor/` by hand fails `vendor:che
 the point: the alternative — hand-maintained protocol schemas — cannot be checked against the
 contract at all, and a hand-edited copy would drift from it invisibly.
 
-The pin is Archon `e51787d68`. The contract has since gained the opened-issue reads
-(`workitem.opened`, `workitem.label.added`); this plugin does not implement them yet, so a host
-that asks for one gets a refusal rather than a wrong answer. Moving the pin is the same commit
-as implementing them.
+The pin is Archon `fdc50f6b2`, which carries the whole version-1 contract including the reads an
+install without webhooks uses (`workitem.opened`, `workitem.label.added`, `actor.self`) and the
+writes an assignment or a close needs (`workitem.assignee.add`, `workitem.assignee.remove`,
+`pr.close`). Every operation the protocol declares is answered; `pr.thread.resolve` answers
+`unsupported_op` because Forgejo's API has no endpoint behind it.
 
 ## What it does not do
 
