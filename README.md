@@ -100,6 +100,15 @@ Forgejo differs from GitHub in ways a workflow can trip over:
   times it is read. A timeline that records no add answers `null` rather than guessing.
 - **`actor.self` names the account a token acts as**, which is what an assignment is addressed to
   when the workflow does not know whose credential it runs under.
+- **`repo.overview` counts only what Forgejo can count.** The two open counts come from the
+  `X-Total-Count` header the list endpoints already return, so they are exact. Forgejo marks no
+  issue as a bug, filters no list down to issues with no labels, and gives no merged-since or
+  closed-since count, so those keys are **absent** rather than zero: a caller hides an absent key
+  and would show a zero as a fact. The description Forgejo answers as an empty string reads as
+  `null`, "no description", and an unnamed release is named by its tag.
+- **`workitem.create` sends its labels in the create request.** The names are resolved to ids
+  first, and a name the repository lacks is refused before anything is written, because Forgejo
+  ignores no name. The read-back proves each label, and the answer carries the labels as read.
 
 ## Compatibility
 
@@ -122,11 +131,10 @@ leaves out, and how to move the pin. Editing `vendor/` by hand fails `vendor:che
 the point: the alternative — hand-maintained protocol schemas — cannot be checked against the
 contract at all, and a hand-edited copy would drift from it invisibly.
 
-The pin is Archon `fdc50f6b2`, which carries the whole version-1 contract including the reads an
-install without webhooks uses (`workitem.opened`, `workitem.label.added`, `actor.self`) and the
-writes an assignment or a close needs (`workitem.assignee.add`, `workitem.assignee.remove`,
-`pr.close`). Every operation the protocol declares is answered; `pr.thread.resolve` answers
-`unsupported_op` because Forgejo's API has no endpoint behind it.
+The pin is Archon `41a3d87c1`, which carries the whole version-1 contract, including
+`repo.overview` and a `workitem.create` that takes its labels. Every operation the protocol
+declares is answered; `pr.thread.resolve` answers `unsupported_op` because Forgejo's API has no
+endpoint behind it.
 
 ## What it does not do
 

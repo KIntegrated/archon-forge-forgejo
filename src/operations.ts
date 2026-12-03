@@ -29,6 +29,7 @@ import { handleForgejoMutation } from './lifecycle';
 import { handleForgejoPrMergeState } from './merge-state';
 import { handleForgejoPrView } from './pull-requests';
 import { handleForgejoPrReviews, handleForgejoPrThreads } from './reviews';
+import { handleForgejoRepoOverview } from './repo-overview';
 import { handleForgejoWorkItemSearch } from './search';
 import {
   handleForgejoRepoLabelsList,
@@ -67,6 +68,7 @@ export const forgejoPluginMetadata = {
     'actor.self',
     'repo.labels.list',
     'repo.label.ensure',
+    'repo.overview',
     'repo.file',
     'pr.view',
     PR_VIEW_ANY_STATE,
@@ -119,6 +121,7 @@ type ReadHandler<Op extends ReadOp> = (
 
 const readHandlers: { [Op in ReadOp]: ReadHandler<Op> } = {
   'actor.self': handleForgejoActorSelf,
+  'repo.overview': handleForgejoRepoOverview,
   'workitem.opened': handleForgejoWorkItemOpened,
   'workitem.label.added': handleForgejoWorkItemLabelAdded,
   'workitem.view': handleForgejoWorkItemView,
